@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RCS Solver</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: #f3f4f6;
+            color: #1f2937;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        header {
+            text-align: center;
+            padding: 22px 0 18px;
+            border-bottom: 1px solid #e5e7eb;
+            margin-bottom: 22px;
+        }
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #111827;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: 340px 1fr;
+            gap: 18px;
+        }
+        @media (max-width: 900px) {
+            .grid { grid-template-columns: 1fr; }
+        }
+        .panel {
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 20px;
+        }
+        .panel-title {
+            font-size: 0.85rem;
+            color: #6b7280;
+            margin-bottom: 14px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .form-group { margin-bottom: 13px; }
+        label {
+            display: block;
+            font-size: 0.82rem;
+            color: #374151;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        input[type="number"], input[type="range"], select {
+            width: 100%;
+            padding: 8px 10px;
+            background: #f9fafb;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            color: #1f2937;
+            font-size: 0.9rem;
+            outline: none;
+        }
+        input[type="number"]:focus, select:focus {
+            border-color: #3b82f6;
+            background: #fff;
+        }
+        input[type="range"] {
+            padding: 0;
+            height: 6px;
+            -webkit-appearance: none;
+            background: #d1d5db;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #3b82f6;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        .range-value {
+            color: #3b82f6;
+            font-weight: 600;
+            margin-left: 6px;
+        }
+        .file-drop {
+            border: 2px dashed #d1d5db;
+            border-radius: 8px;
+            padding: 26px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #f9fafb;
+            user-select: none;
+        }
+        .file-drop:hover, .file-drop.dragover {
+            border-color: #3b82f6;
+            background: #eff6ff;
+        }
+        .file-drop p { color: #6b7280; font-size: 0.9rem; }
+        .file-drop .filename {
+            color: #2563eb;
+            font-weight: 600;
+            margin-top: 8px;
+            min-height: 20px;
+        }
+        .btn {
+            width: 100%;
+            padding: 11px;
+            background: #2563eb;
+            border: none;
+            border-radius: 7px;
+            color: white;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 10px;
+        }
+        .btn:hover:not(:disabled) { background: #1d4ed8; }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .btn-secondary {
+            background: #6b7280;
+            margin-top: 8px;
+        }
+        .btn-secondary:hover:not(:disabled) { background: #4b5563; }
+        .progress-container {
+            margin-top: 12px;
+            display: none;
+        }
+        .progress-bar {
+            height: 7px;
+            background: #e5e7eb;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: #3b82f6;
+            border-radius: 4px;
+            transition: width 0.3s;
+        }
+        .progress-text {
+            font-size: 0.78rem;
+            color: #6b7280;
+            margin-top: 5px;
+            text-align: center;
+        }
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            height: 500px;
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 10px;
+            margin-top: 14px;
+        }
+        .stat-card {
+            background: #f9fafb;
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+            border: 1px solid #e5e7eb;
+        }
+        .stat-value {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #1f2937;
+        }
+        .stat-label {
+            font-size: 0.72rem;
+            color: #9ca3af;
+            margin-top: 3px;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .mesh-preview {
+            width: 100%;
+            height: 200px;
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+        .info-box {
+            background: #eff6ff;
+            border-left: 3px solid #3b82f6;
+            padding: 10px 13px;
+            border-radius: 0 6px 6px 0;
+            margin-top: 12px;
+            font-size: 0.82rem;
+            color: #374151;
+            line-height: 1.5;
+        }
+        .method-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            background: #dbeafe;
+            color: #1d4ed8;
+            border-radius: 4px;
+            font-size: 0.73rem;
+            font-weight: 600;
+            margin-right: 5px;
+        }
+        .log-container {
+            max-height: 140px;
+            overflow-y: auto;
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 7px;
+            padding: 10px;
+            font-family: monospace;
+            font-size: 0.76rem;
+            color: #6b7280;
+            margin-top: 12px;
+        }
+        .log-entry { margin-bottom: 3px; }
+        .log-entry.success { color: #16a34a; }
+        .log-entry.error { color: #dc2626; }
+        .log-entry.info { color: #2563eb; }
+        .toggle-group {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 13px;
+        }
+        .toggle-btn {
+            flex: 1;
+            padding: 7px;
+            background: #f3f4f6;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            color: #6b7280;
+            font-size: 0.82rem;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .toggle-btn.active {
+            background: #eff6ff;
+            border-color: #3b82f6;
+            color: #2563eb;
+            font-weight: 600;
+        }
+        .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(255,255,255,0.4);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 7px;
+            vertical-align: middle;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>RCS Solver</h1>
+        </header>
+
+        <div class="grid">
+            <div class="panel">
+                <div class="panel-title">Upload Model</div>
+                <div class="file-drop" id="dropZone">
+                    <p style="font-size:2rem;margin-bottom:8px;">📁</p>
+                    <p>Click here or drag &amp; drop an STL or STP file</p>
+                    <p class="filename" id="filename"></p>
+                </div>
+                <input type="file" id="fileInput" accept=".stl,.stp,.step" style="display:none">
+
+                <canvas class="mesh-preview" id="meshPreview"></canvas>
+
+                <div class="info-box">
+                    <span class="method-badge">PO</span>
+                    <span class="method-badge">PTD</span>
+                    High-frequency approximation. Best when target size &gt;&gt; wavelength.
+                </div>
+
+                <div class="panel-title" style="margin-top:20px">Radar Parameters</div>
+
+                <div class="form-group">
+                    <label>Frequency Band</label>
+                    <select id="freqBand">
+                        <option value="">Custom</option>
+                        <option value="0.3">P-band (0.3 GHz)</option>
+                        <option value="1.3">L-band (1.3 GHz)</option>
+                        <option value="3.0" selected>S-band (3.0 GHz)</option>
+                        <option value="5.4">C-band (5.4 GHz)</option>
+                        <option value="9.4">X-band (9.4 GHz)</option>
+                        <option value="16.0">Ku-band (16.0 GHz)</option>
+                        <option value="35.0">Ka-band (35.0 GHz)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Frequency (GHz)</label>
+                    <input type="number" id="freq" value="3.0" min="0.1" max="100" step="0.1">
+                </div>
+
+                <div class="form-group">
+                    <label>Polarization</label>
+                    <div class="toggle-group">
+                        <button class="toggle-btn active" id="polVV">VV</button>
+                        <button class="toggle-btn" id="polHH">HH</button>
+                        <button class="toggle-btn" id="polHV">HV</button>
+                        <button class="toggle-btn" id="polVH">VH</button>
+                    </div>
+                </div>
+
+                <div class="two-col">
+                    <div class="form-group">
+                        <label>Elevation &phi; (deg)</label>
+                        <input type="number" id="elevation" value="0" min="-90" max="90" step="1">
+                    </div>
+                    <div class="form-group">
+                        <label>Angle Range</label>
+                        <select id="aoiRange">
+                            <option value="360">0-360 deg</option>
+                            <option value="180">0-180 deg</option>
+                            <option value="90">0-90 deg</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Resolution: <span class="range-value" id="resVal">1 deg</span></label>
+                    <input type="range" id="resolution" min="0.1" max="5" value="1" step="0.1">
+                </div>
+
+                <div class="panel-title" style="margin-top:20px">Mesh Settings</div>
+
+                <div class="form-group">
+                    <label>Target Size (m)</label>
+                    <input type="number" id="targetSize" value="1" min="0.01" max="100" step="0.1">
+                </div>
+
+                <div class="form-group">
+                    <label>PTD Correction</label>
+                    <div class="toggle-group">
+                        <button class="toggle-btn active" id="ptdOn" data-ptd="on">ON</button>
+                        <button class="toggle-btn" id="ptdOff" data-ptd="off">OFF</button>
+                    </div>
+                </div>
+
+                <button class="btn" id="solveBtn" disabled>Upload File First</button>
+                <button class="btn btn-secondary" id="exportBtn" style="display:none;">Export CSV</button>
+
+                <div class="progress-container" id="progressContainer">
+                    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+                    <div class="progress-text" id="progressText">Ready</div>
+                </div>
+
+                <div class="log-container" id="logContainer"></div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-title">RCS Pattern: Polar Plot (dBsm)</div>
+                <div class="canvas-container">
+                    <canvas id="rcsCanvas"></canvas>
+                </div>
+
+                <div class="stats">
+                    <div class="stat-card">
+                        <div class="stat-value" id="statMax">&mdash;</div>
+                        <div class="stat-label">Peak RCS</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="statMin">&mdash;</div>
+                        <div class="stat-label">Min RCS</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="statMean">&mdash;</div>
+                        <div class="stat-label">Mean RCS</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="statFaces">&mdash;</div>
+                        <div class="stat-label">Mesh Faces</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="statWavelength">&mdash;</div>
+                        <div class="stat-label">Wavelength</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="statK">&mdash;</div>
+                        <div class="stat-label">k*a</div>
+                    </div>
+                </div>
+
+                <div class="panel-title" style="margin-top:20px">RCS vs Angle</div>
+                <div class="canvas-container" style="height:300px;">
+                    <canvas id="cartesianCanvas"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+// ==================== MATH ====================
+class V3 {
+    constructor(x,y,z){this.x=x;this.y=y;this.z=z;}
+    add(v){return new V3(this.x+v.x,this.y+v.y,this.z+v.z);}
+    sub(v){return new V3(this.x-v.x,this.y-v.y,this.z-v.z);}
+    mul(s){return new V3(this.x*s,this.y*s,this.z*s);}
+    dot(v){return this.x*v.x+this.y*v.y+this.z*v.z;}
+    cross(v){return new V3(this.y*v.z-this.z*v.y,this.z*v.x-this.x*v.z,this.x*v.y-this.y*v.x);}
+    len(){return Math.sqrt(this.x*this.x+this.y*this.y+this.z*this.z);}
+    norm(){const l=this.len();if(l<1e-10)return new V3(0,0,0);return this.mul(1/l);}
+}
+
+class Tri {
+    constructor(a,b,c){
+        this.v=[a,b,c];
+        this.cen=a.add(b).add(c).mul(1/3);
+        const e1=b.sub(a),e2=c.sub(a);
+        this.n=e1.cross(e2).norm();
+        this.ar=e1.cross(e2).len()*0.5;
+    }
+}
+
+// ==================== STL PARSER ====================
+function parseSTL(buf){
+    const head=new Uint8Array(buf,0,80);
+    let isBin=false;
+    for(let i=0;i<80;i++){if(head[i]===0){isBin=true;break;}}
+    if(!isBin){
+        const txt=new TextDecoder().decode(head).toLowerCase();
+        if(!txt.includes('solid')) isBin=true;
+    }
+    return isBin?parseBin(buf):parseASCII(buf);
+}
+
+function parseBin(buf){
+    const dv=new DataView(buf);
+    const n=dv.getUint32(80,true);
+    const tris=[];
+    let o=84;
+    for(let i=0;i<n;i++){
+        o+=12;
+        const v=[];
+        for(let j=0;j<3;j++){
+            v.push(new V3(dv.getFloat32(o,true),dv.getFloat32(o+4,true),dv.getFloat32(o+8,true)));
+            o+=12;
+        }
+        o+=2;
+        tris.push(new Tri(v[0],v[1],v[2]));
+    }
+    return tris;
+}
+
+function parseASCII(buf){
+    const txt=new TextDecoder().decode(buf);
+    const tris=[];
+    const lines=txt.split(/\r?\n/);
+    let verts=[];
+    for(const line of lines){
+        const t=line.trim();
+        if(t.toLowerCase().startsWith('vertex')){
+            const p=t.split(/\s+/);
+            if(p.length>=4){
+                verts.push(new V3(parseFloat(p[1]),parseFloat(p[2]),parseFloat(p[3])));
+                if(verts.length===3){
+                    tris.push(new Tri(verts[0],verts[1],verts[2]));
+                    verts=[];
+                }
+            }
+        }
+    }
+    return tris;
+}
+
+// ==================== STEP/STP PARSER ====================
+function parseSTEP(buf){
+    const txt=new TextDecoder().decode(buf);
+
+    // Build entity map: #id => rest-of-line
+    const entityMap={};
+    // Strip line continuations and comments
+    const clean=txt.replace(/\/\*[\s\S]*?\*\//g,'').replace(/\r?\n/g,' ');
+    const entityRe=/#(\d+)\s*=\s*([^;]+);/g;
+    let m;
+    while((m=entityRe.exec(clean))!==null){
+        entityMap[m[1]]=m[2].trim();
+    }
+
+    // Helper: get entity string by id
+    const get=id=>entityMap[id]||'';
+
+    // Parse CARTESIAN_POINT coords
+    const pointCache={};
+    function getPoint(id){
+        if(pointCache[id]) return pointCache[id];
+        const s=get(id);
+        if(!s.toUpperCase().startsWith('CARTESIAN_POINT')) return null;
+        const inner=s.match(/\(\s*'[^']*'\s*,\s*\(([^)]+)\)/);
+        if(!inner) return null;
+        const coords=inner[1].split(',').map(Number);
+        if(coords.length<3) return null;
+        pointCache[id]=new V3(coords[0],coords[1],coords[2]);
+        return pointCache[id];
+    }
+
+    // Collect all triangles from POLY_LOOP or from face tessellations
+    const tris=[];
+
+    // --- Strategy 1: POLY_LOOP (tessellated geometry in STEP AP242) ---
+    for(const id in entityMap){
+        const s=entityMap[id];
+        if(!s.toUpperCase().startsWith('POLY_LOOP')) continue;
+        // POLY_LOOP('',polygon,(#a,#b,#c,...))
+        const inner=s.match(/\(([^)]+)\)\s*\)?\s*$/);
+        if(!inner) continue;
+        const refs=inner[1].match(/#(\d+)/g);
+        if(!refs||refs.length<3) continue;
+        const pts=refs.map(r=>getPoint(r.slice(1))).filter(Boolean);
+        // Fan-triangulate
+        for(let i=1;i<pts.length-1;i++){
+            tris.push(new Tri(pts[0],pts[i],pts[i+1]));
+        }
+    }
+
+    if(tris.length>0) return tris;
+
+    // --- Strategy 2: FACE_BOUND / EDGE_LOOP / ORIENTED_EDGE / EDGE_CURVE / VERTEX_POINT ---
+    // Build vertex points from VERTEX_POINT
+    const vertexPoint={};
+    for(const id in entityMap){
+        const s=entityMap[id];
+        if(!s.toUpperCase().startsWith('VERTEX_POINT')) continue;
+        const ref=s.match(/#(\d+)/);
+        if(ref) vertexPoint[id]=getPoint(ref[1]);
+    }
+
+    // Build edge map from EDGE_CURVE: edge id -> [startVP id, endVP id]
+    const edgeCurve={};
+    for(const id in entityMap){
+        const s=entityMap[id];
+        if(!s.toUpperCase().startsWith('EDGE_CURVE')) continue;
+        const refs=s.match(/#(\d+)/g);
+        if(refs&&refs.length>=2) edgeCurve[id]=[refs[0].slice(1),refs[1].slice(1)];
+    }
+
+    // Collect vertex lists per FACE_BOUND/FACE_OUTER_BOUND via EDGE_LOOP
+    function getEdgeLoopVerts(edgeLoopId){
+        const s=get(edgeLoopId);
+        if(!s.toUpperCase().includes('EDGE_LOOP')) return [];
+        const refs=s.match(/#(\d+)/g);
+        if(!refs) return [];
+        const pts=[];
+        for(const ref of refs){
+            const oid=ref.slice(1);
+            const os=get(oid);
+            if(!os.toUpperCase().startsWith('ORIENTED_EDGE')) continue;
+            const er=os.match(/#(\d+)/g);
+            if(!er) continue;
+            // ORIENTED_EDGE('',*,*,#edgeCurveId,sense)
+            const ecId=er[er.length-2]&&er[er.length-2].slice(1);
+            if(!ecId||!edgeCurve[ecId]) continue;
+            const vId=edgeCurve[ecId][0];
+            const vp=vertexPoint[vId]||getPoint(vId);
+            if(vp) pts.push(vp);
+        }
+        return pts;
+    }
+
+    // For each ADVANCED_FACE, get its face bounds and triangulate
+    for(const id in entityMap){
+        const s=entityMap[id];
+        if(!s.toUpperCase().startsWith('ADVANCED_FACE')) continue;
+        const refs=s.match(/#(\d+)/g);
+        if(!refs) continue;
+        for(const ref of refs){
+            const bid=ref.slice(1);
+            const bs=get(bid);
+            const bup=bs.toUpperCase();
+            if(!bup.startsWith('FACE_BOUND')&&!bup.startsWith('FACE_OUTER_BOUND')) continue;
+            const elRef=bs.match(/#(\d+)/);
+            if(!elRef) continue;
+            const pts=getEdgeLoopVerts(elRef[1]);
+            if(pts.length>=3){
+                for(let i=1;i<pts.length-1;i++){
+                    tris.push(new Tri(pts[0],pts[i],pts[i+1]));
+                }
+            }
+        }
+    }
+
+    if(tris.length===0) throw new Error('No geometry found in STEP file. File may use unsupported representation.');
+    return tris;
+}
+
+// ==================== RCS SOLVER ====================
+class Solver {
+    constructor(tris, freqGHz, sizeM, usePTD){
+        this.tris=tris;
+        this.f=freqGHz*1e9;
+        this.lam=2.998e8/this.f;
+        this.k=2*Math.PI/this.lam;
+        this.usePTD=usePTD;
+        this.scale(sizeM);
+    }
+    scale(sizeM){
+        let mn=new V3(1e99,1e99,1e99),mx=new V3(-1e99,-1e99,-1e99);
+        for(const t of this.tris){
+            for(const v of t.v){
+                mn.x=Math.min(mn.x,v.x);mx.x=Math.max(mx.x,v.x);
+                mn.y=Math.min(mn.y,v.y);mx.y=Math.max(mx.y,v.y);
+                mn.z=Math.min(mn.z,v.z);mx.z=Math.max(mx.z,v.z);
+            }
+        }
+        const cur=Math.max(mx.x-mn.x,mx.y-mn.y,mx.z-mn.z);
+        const sc=sizeM/cur;
+        const cen=mn.add(mx).mul(0.5);
+        for(const t of this.tris){
+            for(let i=0;i<3;i++) t.v[i]=t.v[i].sub(cen).mul(sc);
+            const nt=new Tri(t.v[0],t.v[1],t.v[2]);
+            t.cen=nt.cen;t.n=nt.n;t.ar=nt.ar;
+        }
+    }
+    rcs(thetaDeg,phiDeg,pol){
+        const th=thetaDeg*Math.PI/180;
+        const ph=phiDeg*Math.PI/180;
+        // Incident direction (monostatic: scattered back to source)
+        const u=new V3(Math.sin(th)*Math.cos(ph),Math.sin(th)*Math.sin(ph),Math.cos(th));
+
+        // Incident polarization basis vectors
+        // V: vertical-like (theta-hat), H: horizontal-like (phi-hat)
+        const vHat=new V3(-Math.cos(th)*Math.cos(ph),-Math.cos(th)*Math.sin(ph),Math.sin(th));
+        const hHat=new V3(-Math.sin(ph),Math.cos(ph),0);
+
+        // Select transmit polarization
+        const eTx=(pol==='VV'||pol==='VH')?vHat:hHat;
+        // Select receive polarization (co-pol: same as tx; cross-pol: orthogonal)
+        const eRx=(pol==='VV'||pol==='HV')?vHat:hHat;
+
+        // PO integration: compute scattered E-field components
+        // Surface current J = 2(n x H_inc), E_scat ~ k^2 * integral(J * exp(j2k u.r) dA)
+        // Project onto transmit & receive separately for full scattering matrix column
+        let re_rx=0, im_rx=0;
+
+        for(const t of this.tris){
+            const ct=-t.n.dot(u);
+            if(ct<=0) continue; // back-facing
+            const pha=2*this.k*t.cen.dot(u);
+            const cosPha=Math.cos(pha), sinPha=Math.sin(pha);
+
+            // Surface current direction: n x (n x eTx) gives tangential E component
+            // For PO monostatic: amplitude ~ (n.u_inc) for each component
+            // Scattered field projected onto eRx
+            const nCrosseTx_x = t.n.y*eTx.z - t.n.z*eTx.y;
+            const nCrosseTx_y = t.n.z*eTx.x - t.n.x*eTx.z;
+            const nCrosseTx_z = t.n.x*eTx.y - t.n.y*eTx.x;
+            // n x (n x eTx) = n(n.eTx) - eTx
+            const ndoteTx = t.n.x*eTx.x + t.n.y*eTx.y + t.n.z*eTx.z;
+            const jx = t.n.x*ndoteTx - eTx.x;
+            const jy = t.n.y*ndoteTx - eTx.y;
+            const jz = t.n.z*ndoteTx - eTx.z;
+            // Project J onto receive polarisation
+            const jDotRx = jx*eRx.x + jy*eRx.y + jz*eRx.z;
+            const amp = t.ar * ct * jDotRx;
+
+            re_rx += amp*cosPha;
+            im_rx += amp*sinPha;
+        }
+
+        const mag=Math.sqrt(re_rx*re_rx+im_rx*im_rx);
+        const val=(this.k*this.k/(Math.PI))*mag*mag;
+        return 10*Math.log10(val+1e-10);
+    }
+    sweep(t0,t1,phi,res,pol,cb){
+        const out=[];
+        const n=Math.ceil((t1-t0)/res);
+        for(let i=0;i<=n;i++){
+            const th=t0+i*res;
+            out.push({th:th,rcs:this.rcs(th,phi,pol)});
+            if(i%5===0&&cb) cb(i/n,th,out[out.length-1].rcs);
+        }
+        return out;
+    }
+}
+
+// ==================== UI ====================
+const $=id=>document.getElementById(id);
+let tris=null,results=null,pol='VV',usePTD=true;
+
+function log(msg,type='info'){
+    const c=$('logContainer');
+    const e=document.createElement('div');
+    e.className='log-entry '+type;
+    e.textContent='['+new Date().toLocaleTimeString()+'] '+msg;
+    c.insertBefore(e,c.firstChild);
+    if(c.children.length>30) c.lastChild.remove();
+}
+
+function resizeCanvas(id){
+    const c=$(id),r=c.parentElement.getBoundingClientRect();
+    c.width=r.width*window.devicePixelRatio;
+    c.height=r.height*window.devicePixelRatio;
+    c.style.width=r.width+'px';
+    c.style.height=r.height+'px';
+}
+
+function resizeAll(){
+    resizeCanvas('rcsCanvas');
+    resizeCanvas('cartesianCanvas');
+    resizeCanvas('meshPreview');
+}
+
+function drawMesh(){
+    if(!tris) return;
+    const c=$('meshPreview'),ctx=c.getContext('2d');
+    const w=c.width,h=c.height;
+    ctx.clearRect(0,0,w,h);
+    let mn=new V3(1e99,1e99,1e99),mx=new V3(-1e99,-1e99,-1e99);
+    for(const t of tris){
+        for(const v of t.v){
+            mn.x=Math.min(mn.x,v.x);mx.x=Math.max(mx.x,v.x);
+            mn.y=Math.min(mn.y,v.y);mx.y=Math.max(mx.y,v.y);
+            mn.z=Math.min(mn.z,v.z);mx.z=Math.max(mx.z,v.z);
+        }
+    }
+    const sc=Math.min(w,h)/(Math.max(mx.x-mn.x,mx.y-mn.y,mx.z-mn.z)*1.5);
+    const cx=(mn.x+mx.x)/2,cy=(mn.y+mx.y)/2;
+    ctx.strokeStyle='rgba(37,99,235,0.4)';
+    ctx.lineWidth=0.5;
+    ctx.beginPath();
+    for(const t of tris){
+        const proj=v=>{return{x:w/2+(v.x-cx)*sc,y:h/2-(v.z-((cy+v.y)/2))*sc};};
+        const p0=proj(t.v[0]),p1=proj(t.v[1]),p2=proj(t.v[2]);
+        ctx.moveTo(p0.x,p0.y);ctx.lineTo(p1.x,p1.y);
+        ctx.lineTo(p2.x,p2.y);ctx.lineTo(p0.x,p0.y);
+    }
+    ctx.stroke();
+}
+
+function drawPolar(){
+    if(!results) return;
+    const c=$('rcsCanvas'),ctx=c.getContext('2d');
+    const w=c.width,h=c.height,cx=w/2,cy=h/2,mr=Math.min(w,h)*0.38;
+    ctx.clearRect(0,0,w,h);
+    const vals=results.map(r=>r.rcs);
+    const mn=Math.floor(Math.min(...vals)/5)*5;
+    const mx=Math.ceil(Math.max(...vals)/5)*5;
+    ctx.strokeStyle='rgba(0,0,0,0.1)';
+    ctx.lineWidth=1;
+    for(let i=0;i<=5;i++){
+        const r=(i/5)*mr;
+        ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke();
+        const v=mn+(mx-mn)*(i/5);
+        ctx.fillStyle='rgba(107,114,128,0.8)';
+        ctx.font=(11*window.devicePixelRatio)+'px sans-serif';
+        ctx.textAlign='center';
+        ctx.fillText(v.toFixed(0)+' dB',cx,cy-r-4);
+    }
+    for(let a=0;a<360;a+=30){
+        const rad=(a-90)*Math.PI/180;
+        ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+mr*Math.cos(rad),cy+mr*Math.sin(rad));ctx.stroke();
+        const lr=mr+25;
+        ctx.fillStyle='rgba(55,65,81,0.9)';
+        ctx.font='bold '+(12*window.devicePixelRatio)+'px sans-serif';
+        ctx.fillText(a+' deg',cx+lr*Math.cos(rad),cy+lr*Math.sin(rad)+4);
+    }
+    ctx.beginPath();ctx.strokeStyle='#2563eb';ctx.lineWidth=2.5;
+    for(let i=0;i<results.length;i++){
+        const r=results[i];
+        const nr=(r.rcs-mn)/(mx-mn);
+        const rad=(r.th-90)*Math.PI/180;
+        const x=cx+Math.max(0,nr)*mr*Math.cos(rad);
+        const y=cy+Math.max(0,nr)*mr*Math.sin(rad);
+        if(i===0) ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+    ctx.beginPath();
+    for(let i=0;i<results.length;i++){
+        const r=results[i];
+        const nr=(r.rcs-mn)/(mx-mn);
+        const rad=(r.th-90)*Math.PI/180;
+        const x=cx+Math.max(0,nr)*mr*Math.cos(rad);
+        const y=cy+Math.max(0,nr)*mr*Math.sin(rad);
+        if(i===0) ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    }
+    ctx.closePath();
+    ctx.fillStyle='rgba(37,99,235,0.1)';ctx.fill();
+    ctx.fillStyle='#111827';
+    ctx.font='bold '+(16*window.devicePixelRatio)+'px sans-serif';
+    ctx.textAlign='center';
+    ctx.fillText('RCS Pattern - '+pol+' Pol, phi='+ $('elevation').value+' deg',cx,30);
+}
+
+function drawCart(){
+    if(!results) return;
+    const c=$('cartesianCanvas'),ctx=c.getContext('2d');
+    const w=c.width,h=c.height,p=50*window.devicePixelRatio;
+    const gw=w-p*2,gh=h-p*2;
+    ctx.clearRect(0,0,w,h);
+    const vals=results.map(r=>r.rcs);
+    const mn=Math.floor(Math.min(...vals)/5)*5;
+    const mx=Math.ceil(Math.max(...vals)/5)*5;
+    ctx.strokeStyle='rgba(0,0,0,0.08)';ctx.lineWidth=1;
+    for(let v=mn;v<=mx;v+=5){
+        const y=p+gh-((v-mn)/(mx-mn))*gh;
+        ctx.beginPath();ctx.moveTo(p,y);ctx.lineTo(w-p,y);ctx.stroke();
+        ctx.fillStyle='rgba(107,114,128,0.9)';
+        ctx.font=(10*window.devicePixelRatio)+'px sans-serif';
+        ctx.textAlign='right';
+        ctx.fillText(v+' dB',p-8,y+3);
+    }
+    const xs=Math.ceil(results.length/8);
+    for(let i=0;i<results.length;i+=xs){
+        const x=p+(i/(results.length-1))*gw;
+        ctx.beginPath();ctx.moveTo(x,p);ctx.lineTo(x,h-p);ctx.stroke();
+        ctx.fillStyle='rgba(107,114,128,0.9)';
+        ctx.font=(10*window.devicePixelRatio)+'px sans-serif';
+        ctx.textAlign='center';
+        ctx.fillText(results[i].th.toFixed(0)+' deg',x,h-p+15);
+    }
+    ctx.beginPath();ctx.strokeStyle='#2563eb';ctx.lineWidth=2;
+    for(let i=0;i<results.length;i++){
+        const x=p+(i/(results.length-1))*gw;
+        const y=p+gh-((results[i].rcs-mn)/(mx-mn))*gh;
+        if(i===0) ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+    ctx.lineTo(p+gw,h-p);ctx.lineTo(p,h-p);ctx.closePath();
+    ctx.fillStyle='rgba(37,99,235,0.08)';ctx.fill();
+    ctx.fillStyle='#374151';
+    ctx.font='bold '+(12*window.devicePixelRatio)+'px sans-serif';
+    ctx.textAlign='center';
+    ctx.fillText('Aspect Angle theta (deg)',w/2,h-8);
+    ctx.save();ctx.translate(15,h/2);ctx.rotate(-Math.PI/2);
+    ctx.fillText('RCS (dBsm)',0,0);ctx.restore();
+}
+
+function updateStats(){
+    const v=results.map(r=>r.rcs);
+    $('statMax').textContent=Math.max(...v).toFixed(1);
+    $('statMin').textContent=Math.min(...v).toFixed(1);
+    $('statMean').textContent=(v.reduce((a,b)=>a+b,0)/v.length).toFixed(1);
+}
+
+function loadFile(file){
+    $('filename').textContent=file.name;
+    log('Loading '+file.name+'...');
+    const ext=file.name.split('.').pop().toLowerCase();
+    const reader=new FileReader();
+    reader.onload=function(e){
+        try{
+            if(ext==='stp'||ext==='step'){
+                tris=parseSTEP(e.target.result);
+            }else{
+                tris=parseSTL(e.target.result);
+            }
+            log('Parsed '+tris.length+' triangles','success');
+            $('statFaces').textContent=tris.length.toLocaleString();
+            $('solveBtn').disabled=false;
+            $('solveBtn').textContent='Compute RCS';
+            drawMesh();
+        }catch(err){
+            log('Error: '+err.message,'error');
+        }
+    };
+    reader.onerror=function(){log('File read failed','error');};
+    reader.readAsArrayBuffer(file);
+}
+
+async function solve(){
+    if(!tris) return;
+    const freq=parseFloat($('freq').value);
+    const size=parseFloat($('targetSize').value);
+    const phi=parseFloat($('elevation').value);
+    const res=parseFloat($('resolution').value);
+    const range=parseInt($('aoiRange').value);
+
+    $('progressContainer').style.display='block';
+    $('solveBtn').disabled=true;
+    $('solveBtn').innerHTML='<span class="spinner"></span>Computing...';
+
+    log('Solver: f='+freq+'GHz, pol='+pol+', size='+size+'m');
+    const solver=new Solver(tris,freq,size,usePTD);
+    const wl=solver.lam*1000;
+    const ka=solver.k*size/2;
+    $('statWavelength').textContent=wl.toFixed(1)+'mm';
+    $('statK').textContent=ka.toFixed(1);
+
+    results=await new Promise(r=>{
+        setTimeout(()=>{
+            const out=solver.sweep(0,range,phi,res,pol,(f,th,rcs)=>{
+                $('progressFill').style.width=(f*100)+'%';
+                $('progressText').textContent='theta='+th.toFixed(1)+'deg: '+rcs.toFixed(1)+' dBsm';
+            });
+            r(out);
+        },50);
+    });
+
+    drawPolar();drawCart();updateStats();
+    $('progressContainer').style.display='none';
+    $('solveBtn').disabled=false;
+    $('solveBtn').textContent='Compute RCS';
+    $('exportBtn').style.display='block';
+    log('Done: '+results.length+' angles','success');
+}
+
+function exportCSV(){
+    if(!results) return;
+    const csv='Theta(deg),RCS(dBsm)\n'+results.map(r=>r.th.toFixed(2)+','+r.rcs.toFixed(4)).join('\n');
+    const blob=new Blob([csv],{type:'text/csv'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;a.download='rcs_data.csv';a.click();
+    URL.revokeObjectURL(url);
+    log('CSV exported','success');
+}
+
+// ==================== EVENT WIRING ====================
+window.addEventListener('DOMContentLoaded',function(){
+    resizeAll();
+    window.addEventListener('resize',resizeAll);
+
+    const dz=$('dropZone'),fi=$('fileInput');
+
+    dz.addEventListener('click',function(e){
+        e.preventDefault();
+        e.stopPropagation();
+        fi.click();
+    });
+
+    dz.addEventListener('dragover',function(e){
+        e.preventDefault();
+        e.stopPropagation();
+        dz.classList.add('dragover');
+    });
+
+    dz.addEventListener('dragleave',function(e){
+        e.preventDefault();
+        e.stopPropagation();
+        dz.classList.remove('dragover');
+    });
+
+    dz.addEventListener('drop',function(e){
+        e.preventDefault();
+        e.stopPropagation();
+        dz.classList.remove('dragover');
+        const files=e.dataTransfer.files;
+        if(files.length>0) loadFile(files[0]);
+    });
+
+    fi.addEventListener('change',function(e){
+        if(e.target.files.length>0) loadFile(e.target.files[0]);
+    });
+
+    // Band selector syncs frequency field
+    $('freqBand').addEventListener('change',function(){
+        if(this.value) $('freq').value=this.value;
+    });
+    $('freq').addEventListener('input',function(){
+        $('freqBand').value='';
+    });
+
+    // Polarization buttons
+    ['VV','HH','HV','VH'].forEach(function(p){
+        $('pol'+p).addEventListener('click',function(){
+            ['VV','HH','HV','VH'].forEach(function(q){
+                $('pol'+q).classList.remove('active');
+            });
+            this.classList.add('active');
+            pol=p;
+        });
+    });
+
+    $('ptdOn').addEventListener('click',function(){
+        $('ptdOn').classList.add('active');
+        $('ptdOff').classList.remove('active');
+        usePTD=true;
+    });
+    $('ptdOff').addEventListener('click',function(){
+        $('ptdOff').classList.add('active');
+        $('ptdOn').classList.remove('active');
+        usePTD=false;
+    });
+
+    $('resolution').addEventListener('input',function(){
+        $('resVal').textContent=this.value+' deg';
+    });
+
+    $('solveBtn').addEventListener('click',solve);
+    $('exportBtn').addEventListener('click',exportCSV);
+
+    log('Ready. Upload an STL or STP file to begin.');
+});
+</script>
+</body>
+</html>
